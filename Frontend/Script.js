@@ -1,56 +1,71 @@
 
-const chat = document.getElementById('chat');
-const input = document.getElementById('msg');
-const send = document.getElementById('send');
+// ===== J.A.R.V.I.S. SPEECH RECOGNITION =====
 
-// Send button
-send.onclick = () => {
+const SR =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
 
-    const t = input.value.trim();
+const micBtn = document.getElementById("mic-btn");
+const languageSelect = document.getElementById("language");
 
-    if (!t) return;
+let rec = null;
+let selectedLanguage = "english";
 
-    // Display user message
-    add('YOU: ' + t, 'user');
+if (SR && micBtn) {
 
-    input.value = '';
+  rec = new SR();
 
-    // Display AI processing message
-    const aiMessage = add(
-        'J.A.R.V.I.S: Processing...',
-        'ai'
-    );
+  rec.continuous = false;
+  rec.interimResults = false;
 
-    // Simulated AI response
-    setTimeout(() => {
+  // Speech recognition result
+  rec.onresult = (e) => {
+    const t = e.results[0][0].transcript;
 
-        aiMessage.innerText =
-            'J.A.R.V.I.S: Systems online. How may I assist you, Boss?';
+    add("YOU: " + t, "user");
+    askGemini(t);
+  };
 
-    }, 1000);
+  // Microphone error
+  rec.onerror = (e) => {
+    add("Microphone error: " + e.error, "error");
+  };
 
-};
+  // Recognition stopped
+  rec.onend = () => {
+    micBtn.innerText = "🎙️";
+  };
 
-// Add message to chat
-function add(text, who) {
+  // Language selection
+  if (languageSelect) {
+    languageSelect.addEventListener("change", (e) => {
+      selectedLanguage = e.target.value;
+    });
+  }
 
-    const d = document.createElement('div');
+  // Microphone button
+  micBtn.onclick = () => {
+    try {
 
-    d.className = 'msg ' + who;
-    d.innerText = text;
+      rec.lang =
+        selectedLanguage === "telugu"
+          ? "te-IN"
+          : "en-IN";
 
-    chat.appendChild(d);
+      rec.start();
 
-    chat.scrollTop = chat.scrollHeight;
+      micBtn.innerText = "LISTENING...";
 
-    return d;
+    } catch (e) {
+      console.log("Speech recognition error:", e);
+    }
+  };
+
+} else if (micBtn) {
+
+  micBtn.disabled = true;
+  micBtn.innerText = "Voice unsupported";
+
 }
 
-// Press Enter to send
-input.addEventListener('keydown', (event) => {
-
-    if (event.key === 'Enter') {
-        send.click();
-    }
-
-});
+// ===== END SPEECH RECOGNITION =====
